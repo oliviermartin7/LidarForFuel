@@ -47,3 +47,6 @@
 * fix `fPCpretreatment` (issue #11)
 * fix missing dependencies (issue #12)
 * fix LadderFuelBDthresholds and CanopyTopBDThresholds issues when manually configured (issue #48)
+* fix assignment ground classification to las in fPCpretreatment. issue#49
+* fix cbd_cbh, cbd_cbh2, cbd_lowcbh that was impoissible to foind as zval was different from CBH (-0.5 dz) in pad_metrics. Malvina's email 13/11/2026 and 17/11/2026
+* fix ffuelmetrics2Rast transmission of CBHThresholdRatio et smooth_pad to ffuelmetrics2. Malvina's email 13/11/2026 and 17/11/2026

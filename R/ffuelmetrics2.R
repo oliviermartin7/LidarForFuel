@@ -176,14 +176,14 @@ ffuelmetrics2 <- function(
         above_CBH <- CBDval >= CanBDTresh & zval > max(CanopyHeightThreshold, zval[idmin]) & zval <= zval[idmax]
         if (any(above_CBH)) {
           CBH <- min(zval[above_CBH]) - 0.5 * dz
-          CBD_cbh <- CBDval[zval == CBH][1]
+          CBD_cbh <- CBDval[zval == CBH + (0.5*dz)][1]
           for (k in rev(seq.int(idmin + 1, idmax))) { # on part du max et on descend (CBH2>CBH)
             if (CBDval[k - 1] < CanBDTresh) {
               CBH2 <- zval[k][1] - 0.5 * dz # -0.5*dz added after Olivier's test on portuguese dataset
               break()
             }
           }
-          CBD_cbh2 <- CBDval[zval == CBH2][1]
+          CBD_cbh2 <- CBDval[zval == CBH2 + (0.5*dz)][1]
         }
       }
     }
@@ -201,7 +201,7 @@ ffuelmetrics2 <- function(
       above_CBH <- CBDval >= CanBDTresh & zval > max(CanopyHeightThreshold, zval[idmin]) & zval <= zval[idmax]
       if (any(above_CBH)) {
         CBHlow <- min(zval[above_CBH]) - 0.5 * dz # added by fp for consistency with CBH2 7/04/2026
-        CBD_cbhlow <- CBDval[zval == CBHlow][1]
+        CBD_cbhlow <- CBDval[zval == CBHlow + (0.5*dz)][1]
       }
     }
   }
@@ -322,7 +322,7 @@ ffuelmetrics2Rast <- function(
   CanopyHeightThreshold = 1, # default minimal value of height in m to look for CBH and CTH, typically 1 to 3 m
   CanopyBDTreshFrac = 0.1, # fraction threshold to combine CBDmin and CBDmax to look for CBH (0.5 is average, 0.3 is closer to CBDmin)
   CanopyTopBDThresholds = c(0.0012, 0.01), # minimal bulkDensity to look for CTH (canopy height but in terms of fuel<Height)
-  CBHThresholdRatio = 1 / 5, # ratio of total height above which we look for CBH
+  CBHThresholdRatio = 1 / 3, # ratio of total height above which we look for CBH
   bdmax = 1.00, # max value of bulk density kg/m3 for canopy (above 1 m only)
   M = 2.5 # M factor from Perrakis 2025
 ) {
@@ -350,11 +350,13 @@ ffuelmetrics2Rast <- function(
         PADval = v[1:nPAD], # profil PAD du pixel,
         FMAcan = v[nPAD + 1], # FMAcan
         FMAshrub = v[nPAD + 2], # FMAshrub
+        smooth_pad = smooth_pad,
         zval = zval, dz = dz,
         LadderFuelBDthresholds = LadderFuelBDthresholds,
         CanopyHeightThreshold = CanopyHeightThreshold,
         CanopyBDTreshFrac = CanopyBDTreshFrac,
         CanopyTopBDThresholds = CanopyTopBDThresholds,
+        CBHThresholdRatio=CBHThresholdRatio,
         bdmax = bdmax,
         M = M,
         as_tibble = FALSE

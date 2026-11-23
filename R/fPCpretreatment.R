@@ -69,7 +69,7 @@ fPCpretreatment <- function(
   las <- add_traj_to_las(las, traj)
 
   if (classify == TRUE) {
-    lidR::classify_ground(las, algorithm = lidR::csf())
+   las <- lidR::classify_ground(las, algorithm = lidR::csf())
   }
   # filter classes, typically 66, i.e. virtual points in lidar-hd
   if (!is.null(exclude_classes)) {
