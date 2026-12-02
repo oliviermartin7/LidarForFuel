@@ -1,0 +1,15 @@
+url: https://carto-nat-incendie.pages-forge.inrae.fr/lidarforfuel
+template:
+  # package: tidytemplate
+  bootstrap: 5
+  light-switch: true
+  
+
+navbar:
+  structure:
+    right: [search, gitlab, lightswitch]
+  components:
+    gitlab:
+      href: https://forge.inrae.fr/teledeccarto-nat-incendie/lidarforfuel
+      icon: fa-gitlab
+      aria-label: forge-inrae
