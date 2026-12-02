@@ -33,11 +33,11 @@ These three main functions are accompanied by several useful functions to plotin
 
 ## fPCpretreatment
 
-```{r}
+```r
 ?fPCpretreatment
 ```
 
-Function for pretreating the laz file before applying the rest of the approach. It consist in filtering some points, normalyzing the point cloud and add trajectories of the sensor to the laz.  
+Function for pretreating the point cloud tagging noise points, converting Z to height above ground level and adding the sensor coordinates as ExtraBytes variables to the LAS object.
 
 ## pad_metrics
 
@@ -45,7 +45,7 @@ Function for pretreating the laz file before applying the rest of the approach. 
 ?pad_metrics
 ```
 
-Function for computing a PAD vertical profile as well as, acquisition date, cover estimation above 2, 4 and 6m. This can be used in the catalog_apply lidR function. 
+Function for computing a PAD vertical profile as well as, acquisition date, cover estimation above 2, 4 and 6m. This can be used in the catalog_apply lidR function.
 
 ## ffuelmetrics2
 
