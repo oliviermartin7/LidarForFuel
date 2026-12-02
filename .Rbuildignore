@@ -13,3 +13,6 @@
 ^AGENTS.md$
 ^NEWS.md$
 ^TODO.md$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
