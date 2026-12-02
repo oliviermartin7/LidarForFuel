@@ -1,4 +1,4 @@
-url: https://carto-nat-incendie.pages-forge.inrae.fr/lidarforfuel
+url: https://carto-nat-incendie.pages-forge.inrae.fr/LidarForFuel
 template:
   # package: tidytemplate
   bootstrap: 5
@@ -10,6 +10,6 @@ navbar:
     right: [search, gitlab, lightswitch]
   components:
     gitlab:
-      href: https://forge.inrae.fr/carto-nat-incendie/lidarforfuel
+      href: https://forge.inrae.fr/carto-nat-incendie/LidarForFuel
       icon: fa-gitlab
       aria-label: forge-inrae
