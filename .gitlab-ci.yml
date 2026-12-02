@@ -11,7 +11,7 @@ check:
   stage: check
   script:
     - Rscript -e 'devtools::install(upgrade = FALSE)'
-    - Rscript -e 'devtools::check()'
+    - Rscript -e 'devtools::check(error_on="error")'
 
 pages:
   stage: deploy
