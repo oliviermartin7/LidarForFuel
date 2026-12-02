@@ -10,6 +10,6 @@ navbar:
     right: [search, gitlab, lightswitch]
   components:
     gitlab:
-      href: https://forge.inrae.fr/teledeccarto-nat-incendie/lidarforfuel
+      href: https://forge.inrae.fr/carto-nat-incendie/lidarforfuel
       icon: fa-gitlab
       aria-label: forge-inrae
