@@ -52,7 +52,7 @@ lasrmdup <- function(las, multi_pulse = FALSE) {
 
 #' Get trajectory from lidar data
 #'
-#' @param las LAS object
+#' @param chunk LAS object
 #' @param thin LAS data thinning in seconds, see lidR::track_sensor
 #' @param interval LAS data thinning in seconds, see lidR::track_sensor
 #' @param rmdup If TRUE, removes duplicated points in ReturnNumber

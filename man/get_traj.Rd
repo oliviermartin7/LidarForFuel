@@ -5,7 +5,7 @@
 \title{Get trajectory from lidar data}
 \usage{
 get_traj(
-  las,
+  chunk,
   thin = 1e-04,
   interval = 0.2,
   rmdup = TRUE,
@@ -14,7 +14,7 @@ get_traj(
 )
 }
 \arguments{
-\item{las}{LAS object}
+\item{chunk}{LAS object}
 
 \item{thin}{LAS data thinning in seconds, see lidR::track_sensor}
 
