@@ -16,6 +16,7 @@
     * changes angle correction factor from `1/mean(cos(theta))` to `pl_factor = mean(1/cos(theta))`
   * `parse_pad_heights` to get the strata heights from the PAD names.
 * add new metrics with function `ffuelmetrics2`
+* add two vignettes describing how to use the package
 
 ## Change
 

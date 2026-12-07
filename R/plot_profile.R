@@ -25,7 +25,9 @@ plot_profile <- function(
   CanopyHeightThreshold = 1,
   dz = 1,
   smooth_pad = FALSE,
-  bdmax = 1
+  bdmax = 1,
+  LadderTop_thresh = "LadderTop_0p050",
+  LadderBot_thresh = "LadderBot_0p050"
 ) {
   BD_tot <- height_y <- y <- label <- NULL
   # convert zval to center height of strata
@@ -70,13 +72,14 @@ plot_profile <- function(
   CDH_lff <- Fuel_metrics[["CDH"]]
   # CBH_terrain=Metrics_lff_field_i$'field_lcbh (avg)_m'
   #  CDH_field=Metrics_lff_field_i$'field_heightOverstory (top3 avg)_m'
-  ladder_bot <- Fuel_metrics[["LadderBot_0p050"]]
-  ladder_top <- Fuel_metrics[["LadderTop_0p050"]]
+
+  ladder_bot <- Fuel_metrics[[LadderBot_thresh]]
+  ladder_top <- Fuel_metrics[[LadderTop_thresh]]
 
   # Créer un data.frame pour les lignes horizontales
   lines_data <- data.frame(
     y = c(CBH_lff, CDH_lff, ladder_bot, ladder_top, CanopyHeightThreshold),
-    label = c("CBH_lff", "CDH_lff", "Ladder bottom", "Ladder top", "Surface top"),
+    label = c("CBH", "CDH", "Ladder bottom", "Ladder top", "Surface top"),
     color = c("#377EB8", "#4DAF4A", "#984EA3", "#FF7F00", "grey")
   )
 
@@ -88,21 +91,22 @@ plot_profile <- function(
       lwd = 0.8
     ) +
     ggplot2::scale_color_manual(
-      name = "Hauteurs",
+      name = "Heights",
       values = stats::setNames(lines_data$color, lines_data$label)
     ) +
     ggplot2::scale_linetype_manual(
-      name = "Hauteurs",
+      name = "Heights",
       values = c(
-        "CBH_lff" = "solid",
+        "CBH" = "solid",
         # "CBH terrain" = "solid",
-        "CDH_lff" = "solid",
+        "CDH" = "solid",
         # "CDH terrain" = "solid",
         "Ladder bottom" = "dashed",
         "Ladder top" = "dashed",
         "Surface top" = "dotted"
       )
     ) +
+    ggplot2::labs(x = "bulk density (kg/m3)", y = "Height (m)") +
     ggplot2::ggtitle(plotname) +
     ggthemes::theme_few() +
     ggplot2::theme(legend.position = "right")

@@ -1,0 +1,322 @@
+---
+title: "Mapping fuel metrics at stand and landscape scales"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Mapping fuel metrics at stand and landscape scales}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
+```
+
+## Overview
+
+This vignette shows how to map fuel metrics from a stand-sized point cloud or
+from a large area covered by multiple LiDAR tiles. The workflow is:
+
+1. Prepare point clouds with `fPCpretreatment()`.
+2. Compute PAD profile rasters with `pad_metrics()`.
+3. Derive fuel metric rasters with `ffuelmetrics2()`.
+
+The examples that require your own data are not run when building the
+vignette. Replace the example paths and processing settings with those for
+your study.
+
+## Set up the analysis
+
+The example parameters are read from the package's YAML configuration. They
+are only one possible parameterization. In particular,
+`Config_example.yml` illustrates settings for the French LiDAR-HD campaign at
+10 m resolution; it is not a universal configuration. For information about
+downloading French national LiDAR-HD tiles, see the
+[lidarHD package website](https://lidar.pages-forge.inrae.fr/lidarHD/).
+
+```{r parameters}
+library(lidarforfuel)
+
+config_file <- system.file(
+  "extdata", "Config_example.yml",
+  package = "lidarforfuel"
+)
+config <- yaml::read_yaml(config_file)
+pad_params <- config$pad_metrics_1m
+fuel_params <- config$ffuelmetrics2
+```
+
+## Stand-scale mapping: fuel metrics as rasters
+
+For one stand or a larger individual point cloud, `lidR::pixel_metrics()`
+calculates PAD profiles for each raster cell. Passing those PAD layers to
+`ffuelmetrics2()` returns a raster of fuel metrics. The example uses a 10 m
+resolution; adjust it to suit your study. Process the full stand cloud here,
+not the smaller plot clip used in the
+[plot-scale vignette](plot-scale.html).
+
+The package provides a stand-sized example cloud, `2_bas_lig.laz`, and its
+matching trajectory, `2_bas_lig.gpkg`. The code below plots the point cloud in
+3D with `lidR::plot()`, exports the rgl scene for the HTML vignette, then
+calculates and displays fuel-metric rasters at 10 m resolution.
+
+```{r stand-scale-map}
+stand_file <- system.file(
+  "extdata", "2_bas_lig.laz",
+  package = "lidarforfuel"
+)
+trajectory_file <- system.file(
+  "extdata", "2_bas_lig.gpkg",
+  package = "lidarforfuel"
+)
+
+stand_raw <- lidR::readLAS(stand_file)
+stand_trajectory <- sf::st_read(trajectory_file, quiet = TRUE)
+lidR::plot(stand_raw, axis = TRUE)
+rgl::rglwidget()
+
+stand <- lidarforfuel::fPCpretreatment(
+  stand_raw,
+  classify = FALSE,
+  traj = stand_trajectory
+)
+
+pad_raster <- lidR::pixel_metrics(
+  stand,
+  do.call(lidarforfuel::pad_metrics, c(list(z0 = 0), pad_params)),
+  res = 10
+)
+pad_layers <- lidarforfuel::parse_pad_heights(names(pad_raster))
+stand_fuel_params <- fuel_params
+stand_fuel_params$dz <- pad_layers$dz[1]
+
+fuel_raster <- do.call(
+  lidarforfuel::ffuelmetrics2,
+  c(
+    list(
+      PADval = pad_raster[[pad_layers$idx]],
+      zval = pad_layers$z_bottom
+    ),
+    stand_fuel_params
+  )
+)
+
+metrics_to_plot <- c("CBH2", "FSG", "CDH", "LFL", "CFL", "CLFL", "ProfType")
+terra::plot(fuel_raster[[metrics_to_plot]])
+```
+
+## Very large-scale mapping: multiple LiDAR tiles
+
+For a large study area, process tiles as a `lidR` catalog rather than loading
+the entire point cloud into memory. The examples below use 500 m chunks, as in
+the processing script. Select chunk size, buffer, resolution, and worker count
+based on the study area and available memory.
+
+Use one trajectory file that covers the entire study area. Generate the
+trajectory with sufficient spatial context; the source script recommends a
+500 m buffer around the area of interest.
+
+The catalog examples use `future::plan()` for parallel processing. Choose the
+number of workers according to available memory, not only the number of CPU
+cores. The worker count below is an example.
+
+### Step 1: preprocess the point-cloud catalog
+
+There are two alternative ways to normalize the point clouds. Use either
+ground points and TIN interpolation, or supply a suitable DTM.
+
+#### Option 1: normalize using ground points and TIN
+
+This option estimates ground elevation from the point cloud. A chunk buffer is
+needed to reduce edge effects, which increases processing time and memory use.
+The example uses a 20 m chunk buffer and 500 m chunks.
+
+Set `raw_dir`, `pretreated_dir`, and `trajectory_file` to your own data. The
+trajectory should be a single spatial file covering all catalog chunks.
+
+```{r catalog-pretreatment, eval=FALSE}
+raw_dir <- "path/to/raw_lidar_tiles"
+pretreated_dir <- "path/to/pretreated_tiles"
+trajectory_file <- "path/to/trajectory.gpkg"
+
+dir.create(pretreated_dir, recursive = TRUE, showWarnings = FALSE)
+trajectory <- sf::st_read(trajectory_file, quiet = TRUE)
+raw_catalog <- lidR::readLAScatalog(raw_dir)
+
+future::plan(future::multisession, workers = 4)
+lidR::opt_progress(raw_catalog) <- TRUE
+lidR::opt_chunk_size(raw_catalog) <- 500
+lidR::opt_chunk_buffer(raw_catalog) <- 20
+lidR::opt_laz_compression(raw_catalog) <- TRUE
+lidR::opt_output_files(raw_catalog) <-
+  file.path(pretreated_dir, "{ID}_pretreated")
+
+lidR::catalog_apply(
+  raw_catalog,
+  lidarforfuel::fPCpretreatment,
+  traj = trajectory
+)
+future::plan(future::sequential)
+```
+
+#### Option 2: normalize using a supplied DTM (recommended)
+
+If you already have a suitable, continuous DTM (for example, one generated
+with `lasR`), pass it to `fPCpretreatment()`. The DTM must cover every chunk.
+No chunk buffer is needed in this case; remove any buffers from the input
+catalog to avoid overlapping processed areas.
+
+```{r catalog-pretreatment-dtm, eval=FALSE}
+dtm <- terra::rast("path/to/digital_terrain_model.tif")
+raw_catalog_dtm <- lidR::readLAScatalog(raw_dir)
+
+future::plan(future::multisession, workers = 4)
+lidR::opt_progress(raw_catalog_dtm) <- TRUE
+lidR::opt_chunk_size(raw_catalog_dtm) <- 500
+lidR::opt_chunk_buffer(raw_catalog_dtm) <- 0
+lidR::opt_laz_compression(raw_catalog_dtm) <- TRUE
+lidR::opt_output_files(raw_catalog_dtm) <-
+  file.path(pretreated_dir, "{ID}_pretreated")
+
+lidR::catalog_apply(
+  raw_catalog_dtm,
+  lidarforfuel::fPCpretreatment,
+  traj = trajectory,
+  dtm = dtm
+)
+future::plan(future::sequential)
+```
+
+### Step 2: create PAD profile rasters
+
+Apply `pad_metrics()` to each pretreated tile with `pixel_metrics()`. The
+resulting raster has one layer per PAD height interval, as well as other 
+summary layers (e.g cover, date of acqusition...). This example uses a 10 m resolution. Use a zero chunk buffer:
+the pretreated tiles should not contain overlapping buffered areas.
+
+`future::plan()` enables parallel processing here too. Adjust the worker count
+to fit your available memory. To run sequentially, use
+`future::plan(future::sequential)` instead.
+
+```{r map-pad-rasters, eval=FALSE}
+pad_dir <- "path/to/PAD_rasters"
+metrics_dir <- "path/to/fuel_metric_rasters"
+dir.create(pad_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(metrics_dir, recursive = TRUE, showWarnings = FALSE)
+
+pretreated_catalog <- lidR::readLAScatalog(pretreated_dir)
+future::plan(future::multisession, workers = 4)
+lidR::opt_progress(pretreated_catalog) <- TRUE
+lidR::opt_chunk_size(pretreated_catalog) <- 500
+lidR::opt_chunk_buffer(pretreated_catalog) <- 0
+lidR::opt_output_files(pretreated_catalog) <-
+  file.path(pad_dir, "{ID}_PAD")
+
+lidR::pixel_metrics(
+  pretreated_catalog,
+  do.call(lidarforfuel::pad_metrics, c(list(z0 = 0), pad_params)),
+  res = 10
+)
+future::plan(future::sequential)
+```
+
+### Step 3: derive fuel metrics from PAD rasters
+
+Process the PAD rasters sequentially with a `for` loop, or in parallel with
+`foreach` and `doParallel`. The example below starts a local cluster,
+processes each PAD raster independently, and writes each fuel-metric raster to
+disk. Install `foreach` and `doParallel` if they are not already available.
+Choose the worker count according to the memory needed to load and process one
+PAD raster per worker. If memory is limited, set `workers = 1` or use a
+sequential `for` loop.
+
+```{r raster-metrics-parallel, eval=FALSE}
+pad_files <- list.files(pad_dir, pattern = "\\.tif$", full.names = TRUE)
+
+process_pad_files <- function(pad_files, metrics_dir, fuel_params, workers = 4) {
+  cluster <- parallel::makeCluster(workers)
+  doParallel::registerDoParallel(cluster)
+  on.exit(
+    {
+      foreach::registerDoSEQ()
+      parallel::stopCluster(cluster)
+    },
+    add = TRUE
+  )
+  `%dopar%` <- foreach::`%dopar%`
+
+  foreach::foreach(
+    pad_file = pad_files,
+    .packages = c("terra", "lidarforfuel"),
+    .errorhandling = "stop"
+  ) %dopar% {
+    pad_raster <- terra::rast(pad_file)
+    pad_layers <- lidarforfuel::parse_pad_heights(names(pad_raster))
+    tile_fuel_params <- fuel_params
+    tile_fuel_params$dz <- pad_layers$dz[1]
+    fuel_raster <- do.call(
+      lidarforfuel::ffuelmetrics2,
+      c(
+        list(
+          PADval = pad_raster[[pad_layers$idx]],
+          zval = pad_layers$z_bottom
+        ),
+        tile_fuel_params
+      )
+    )
+
+    output_file <- file.path(
+      metrics_dir,
+      paste0(
+        tools::file_path_sans_ext(basename(pad_file)),
+        "_fuelmetrics.tif"
+      )
+    )
+    terra::writeRaster(fuel_raster, output_file, overwrite = TRUE)
+    output_file
+  }
+}
+
+dir.create(metrics_dir, recursive = TRUE, showWarnings = FALSE)
+metric_files <- process_pad_files(
+  pad_files,
+  metrics_dir,
+  fuel_params,
+  workers = 4
+)
+```
+
+Display selected metrics from one of the resulting rasters:
+
+```{r map-display, eval=FALSE}
+fuel_raster <- terra::rast(
+  file.path(metrics_dir, "tile_name_PAD_fuelmetrics.tif")
+)
+terra::plot(
+  fuel_raster[[
+    c("CBH2", "FSG", "CDH", "LFL", "CFL", "CLFL", "ProfType")
+  ]]
+)
+```
+
+Inspect output layer names with `names(fuel_raster)`. Depending on the study,
+further steps may include mosaicking neighboring tiles for example.
+
+## Practical considerations
+
+- `pad_metrics()` expects pretreated point clouds with normalized heights and
+  sensor attributes. Do not apply it directly to raw point clouds.
+- The example YAML file is only a starting point. Choose parameters such as
+  `omega`, `height_cover`, `limit_N_points`, PAD vertical resolution, and
+  fuel-mass-area values for your application. Where possible, calibrate them
+  using field data.
+- generating trajectories with `get_traj` require a large buffer (500 m recommened).
+- For TIN-based catalog processing, use a chunk buffer to reduce edge effects;
+  this requires additional memory and processing time. When normalizing with a
+  DTM, confirm that the DTM covers the study area and use non-overlapping
+  catalog chunks.
+- Set the number of workers based on available memory. 

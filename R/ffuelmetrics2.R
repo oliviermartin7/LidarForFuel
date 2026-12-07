@@ -1,49 +1,3 @@
-# The ffuelmetrics2 function computes from PADval  (vertical profiles) and zval (Z_sensor of PADval, typically (0.25,0.75,...) or (0.5,1.5,...))
-# if PADval is not provided CBDval can be used (assuming a constant FMA has been used in the whole profile)
-# Typical usage of the fonction when applied to multiple tiles is shown just after the function (2s par tiles of 500m approximately)
-
-# CANOPY METRICS (CTH, CDH, CBH2, CBDcan)
-# • CTH, in m corresponding to canopy top height in m : CTH corresponds to highest value with CBD>=  CanopyTopBDThreshold=0.0012 kg/m3 or 0.01kg/m3
-# • CDH, in m corresponding to canopy dominant height in m : CTH corresponds to highest value with CBD>=0.1*canBDmax and min(CDH,CTH_0p0100)
-# • CBH2, in m corresponding to canopy base height, computed from a relative CBD threshold : it can be either :
-#     - Representative of the dominant canopy : located above CanopyHeightThreshold (typically =1 to 3m), derived from a maximum of CBD (CanBDmax) measured in [min(CanopyHeightThreshold, CTH*CBHThresholdRatio), CTH] and a minimum
-# CBD(CanBDmin) measured in in [min(CanopyHeightThreshold, CTH*CBHThresholdRatio). For determination of CBH2, we use a threshold of CBD corresponding to a weighted average of CBDmin and CBDmax
-# (CanopyBDTreshFrac),   fraction threshold to combine CBDmin and CBDmax to look for CBH (0.5 is average, 0.1 is closer to CBDmin)). Moreover CBD is > CanBDThresh continuously between[CBH2,height of CBHmax]
-# Default parameters are CanopyHeightThreshold = 1m; CTH*CBHThresholdRatio = CTH/3; CanopyBDTreshFrac = 0.3
-#     - When no obvious CBH exists in the upper part of the canopy (ie CBD is decreasing above CTH * CBHThresholdRatio), CBDmax is looked for in [CanopyHeightThreshold, CTH*CBHThresholdRatio] (called CBHlow in the code)
-#     - When none of the above exists, CBH2 = CanopyHeightThreshold (default it 1m)
-# • CBDcan, in kg/m3 corresponding to sum(CBDval)/(CH-CBH2)
-
-# LADDER FUEL METRICS (LadderTop, LadderBot, ProfType, SFLeq0, SFLeq_int)
-# • LadderBot and LadderTop, in m corresponding to the top and bottom of intermediate fuel strata with CBH > LadderFuelBDthreshold, typically ranging between 0.01 and 0.1 kg/m3 (LadderFuelBDthresholds = c(0.01, 0.02, 0.05))
-#     Forced to be in [CanopyHeightThreshold; CBH2]
-# • FSG, in m Fuel Strata Gap  = CBH2 - LadderTop + 0.5*dz
-# • ProfType :
-#    -1: No dominant strata : CBH2= CanopyHeightThreshold (1m)
-#    -2: Two strata: Dominant (CBH2>1m) + <CanopyHeightThreshold (1m) : with no LadderFuel (LadderTop=LadderBot=CanopyHeightThreshold)
-#    -3: Two strata: Dominant + Continuous LadderFuel [0, LadderTop] (ie LadderBot=CanopyHeightThreshold)
-#    -4: Three strata: Dominant + Intermediate LadderFuel strictly above [0-1m] (LadderFuelBot>CanopyHeightThreshold)
-
-# FUEL LOAD METRICS in kg/m2
-# • FL_k1 and FL_k2 : fuel loads in first and second layer (should be corrected by post treatment because underestimated)
-# • SFL, surface fuel load (uncorrected, without liter) below CanopyHeightThreshold : it is equal to FL_k1+FL_k2 (if dz=0.5) or FL_k1 (if dz=1m)
-# • CLFL, canopy + ladderfuel above CanopyHeightThreshold
-# • CFL is canopy fuel load (that burns in case of crowning) (above can be computed from CLFL-LadderFuelLoad (computed only for median threshold)
-# • LadderFuelLoad (fuel load between CanopyHeightThreshold and LadderTop) : this is the amount that is supposed to burn when ladder fuel burns so it should incorporate biomass between 1 and LadderBot (if any)
-# • LFL is fuel load between 1m and LadderTop (computed only for median threshold) : should be identical to LadderFuelLoad_0p020, can be 0 is no ladderfuel
-#     NB : total fuel load = SFL + LFL + CFL = SFL + CLFL
-# •SFLeq0 and  SFLeq_int are equivalent surface fuel derived from ladder fuel role in crowning proba following perrakis 2022 idea (computed from CanopyHeightThreshold to LadderTop)
-
-
-# divers notes
-# NB on borne toutes CBD autour de 1kg/m3 (sur les points DFCI (grandes placettes 20m le q99 vaut 1.26 en dessous de 0.5; 1.07 entre 0.5 et 1 et 0.298 au dessus de 1)
-#- CDH vaut CTH quand pas de définition (en pratique strate de 1m); En pratique, il semble utile de prendre le min des deux CDH et CTH
-# modification 15/01/2026 : default CanopyBDTreshFrac = 0.1 et dz=1.0
-# modification 31/03/2026 : -0.5*dz bottom and top of lader fuel + SFLeq that were overwritten => v1
-# modification 08/04/2026 : -0.5*dz CBHlow
-# modification 12/05/2026 : default CanopyBDTreshFrac = 0.3, CBH to the bottom of layer for constency with CBH2, above_CBH formula for the case where CBDmin is just one cell below CBDmax (to avoid CBDmin to be NA)
-
-
 #' Fuel metrics from PAD profiles or bulk density profiles
 #' @param PADval numeric vector or SpatRaster. PAD values in m2/m3. Set to NULL to input directly CBDval.
 #' @param CBDval numeric vector or SpatRaster. CBD values in kg/m3, only used if PADval is NULL.
@@ -136,7 +90,8 @@ ffuelmetrics2 <- function(
 
   # computation of CBDval from PAD with FMAcan and FMAshrub below heightThreshold and bdmax
   CBDval <- pmin(PADval * ifelse(zval > CanopyHeightThreshold, FMAcan, FMAshrub), bdmax) # max value at 1kg/m3
-
+  # replace PAD by CBD in the profile names
+  names(CBDval)=stringr::str_replace(names(PADval),"PAD","CBD")
   CBHlow <- NA
   CBH <- NA
   CBH2 <- NA
