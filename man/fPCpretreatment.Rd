@@ -9,6 +9,7 @@ fPCpretreatment(
   classify = FALSE,
   exclude_classes = NULL,
   traj = NULL,
+  traj_interpol = "nearest",
   dtm = NULL
 )
 }
@@ -25,6 +26,8 @@ plus 1e9 seconds, as defined in LAS 1.4 specifications.}
 \item{traj}{sf object. Trajectory covering the LAS chunk. The sf object is expected to have a column gpstime and Point Z geometries.
 If NULL, the function will try to compute it.}
 
+\item{traj_interpol}{character. Interpolation method to compute sensor coordinates at each point gpstime. Supported methods are "nearest" for nearest neighbor and "linear" for linear interpolation, see details.}
+
 \item{dtm}{rast or stars object. Digital terrain model (DTM) to use for height normalisation. It should be larger than the area of interest.
 If provided, the DTM is tinned to interpolate at each point location. If NULL, the normalisation function is using the tin of ground points.}
 }
@@ -38,9 +41,10 @@ Function for preprocessing las (laz) files for use in pad_metrics function. This
 The attributes added to the laz are:
 \itemize{
 \item Zref : Z value before normalization, i.e. altitude of the point
-\item X_sensor, Y_sensor, Z_sensor, Time that are the X,Y,Z coordinates of the sensor
-and the its GPStime for each point (obtained from lidR::track_sensor()).
+\item X_sensor, Y_sensor, Z_sensor that are the X,Y,Z coordinates of the sensor
 }
+
+If "linear" method is used for trajectory interpolation, make sure that the gpstime range of the point cloud of each flightline (or PointSourceID) is fully covered by a chunk of \code{traj}, otherwise it would lead to an interpolation between flightlines.
 }
 \examples{
 \donttest{

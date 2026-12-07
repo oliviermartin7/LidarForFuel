@@ -70,7 +70,7 @@ test_that("fPCpretreatment", {
   )
   # displaying the new attributes in the las
   expected_names <- c(
-    "X_sensor", "Y_sensor", "Z_sensor", "Time", "Zref"
+    "X_sensor", "Y_sensor", "Z_sensor", "Zref"
   )
   expect_contains(names(m30_font_blanche_pretreated), expected_names)
 
