@@ -16,14 +16,16 @@
 #' plus 1e9 seconds, as defined in LAS 1.4 specifications.
 #' @param traj sf object. Trajectory covering the LAS chunk. The sf object is expected to have a column gpstime and Point Z geometries.
 #' If NULL, the function will try to compute it.
+#' @param traj_interpol character. Interpolation method to compute sensor coordinates at each point gpstime. Supported methods are "nearest" for nearest neighbor and "linear" for linear interpolation.
 #' @param dtm rast or stars object. Digital terrain model (DTM) to use for height normalisation. It should be larger than the area of interest.
 #' If provided, the DTM is tinned to interpolate at each point location. If NULL, the normalisation function is using the tin of ground points.
 #' @return LAS object. A normalized point cloud (.laz) with several new attributes needed to run fCBDprofile_fuelmetrics, see details.
 #' @details
 #' The attributes added to the laz are:
 #' - Zref : Z value before normalization, i.e. altitude of the point
-#' - X_sensor, Y_sensor, Z_sensor, Time that are the X,Y,Z coordinates of the sensor
-#'   and the its GPStime for each point (obtained from lidR::track_sensor()).
+#' - X_sensor, Y_sensor, Z_sensor that are the X,Y,Z coordinates of the sensor
+#' 
+#' If "linear" method is used for trajectory interpolation, make sure that the gpstime range of the point cloud of each flightline (or PointSourceID) is fully covered by a chunk of `traj`, otherwise it would lead to an interpolation between flightlines.
 #' @examples
 #' \donttest{
 #' las_file <- system.file("extdata", "0_42.laz", package = "lidarforfuel")
@@ -42,6 +44,7 @@ fPCpretreatment <- function(
   # plot_hist_days = FALSE,
   # gpstime_ref = "2011-09-14 01:46:40",
   traj = NULL,
+  traj_interpol = "nearest",
   dtm = NULL
 ) {
   Classification <- NULL
@@ -66,7 +69,7 @@ fPCpretreatment <- function(
     ))
     traj <- get_traj(las, thin = 0.0001, interval = .2, rmdup = TRUE, renum = TRUE)
   }
-  las <- add_traj_to_las(las, traj)
+  las <- add_traj_to_las(las, traj, traj_interpol)
 
   if (classify == TRUE) {
    las <- lidR::classify_ground(las, algorithm = lidR::csf())
