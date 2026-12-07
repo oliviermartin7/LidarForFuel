@@ -1,6 +1,5 @@
-
-
-
+#' Preprocessed the point cloud
+#'
 #' @description Function for preprocessing las (laz) files for use in pad_metrics function. This can be used in the catalog_apply lidR function. The pretreatment consists of normalizing the point cloud and adding several attributes required in pad_metrics. see details.
 #' @param chunk LAS object, LAScluster chunk or character. If character, the path to a las (laz) file is expected.
 #' Can be apply to a catalog see lidR::catalog_apply # nolint: line_length_linter.

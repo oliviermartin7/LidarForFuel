@@ -15,7 +15,9 @@ plot_profile(
   CanopyHeightThreshold = 1,
   dz = 1,
   smooth_pad = FALSE,
-  bdmax = 1
+  bdmax = 1,
+  LadderTop_thresh = "LadderTop_0p050",
+  LadderBot_thresh = "LadderBot_0p050"
 )
 }
 \arguments{

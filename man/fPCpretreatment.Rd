@@ -2,7 +2,7 @@
 % Please edit documentation in R/fPCpretreatment.R
 \name{fPCpretreatment}
 \alias{fPCpretreatment}
-\title{Point cloud pre-treatment for using fCBDprofile_fuelmetrics in pixels}
+\title{Preprocessed the point cloud}
 \usage{
 fPCpretreatment(
   chunk,
@@ -29,10 +29,10 @@ If NULL, the function will try to compute it.}
 If provided, the DTM is tinned to interpolate at each point location. If NULL, the normalisation function is using the tin of ground points.}
 }
 \value{
-LAS object. A normalized point cloud (.laz) with several new attributes needed to run fCBDprofile_fuelmetrics, see details.
+LAS object. A normalized point cloud (.laz) with new attributes including sensor position needed to run pad_metrics, see details.
 }
 \description{
-Function for preprocessing las (laz) files for use in fCBDprofile_fuelmetrics. This can be used in the catalog_apply lidR function. The pretreatment consists of normalizing the point cloud and adding various attributes: Plane position for each point (X_sensor, Y_sensor, Z_sensor), LMA (leaf mass area) and wood density (WD) by intersecting the point cloud with an LMA and WD map or by providing LMA and WD values.
+Function for preprocessing las (laz) files for use in pad_metrics function. This can be used in the catalog_apply lidR function. The pretreatment consists of normalizing the point cloud and adding several attributes required in pad_metrics. see details.
 }
 \details{
 The attributes added to the laz are:
