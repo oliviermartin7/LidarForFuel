@@ -70,10 +70,7 @@ get_traj <- function(
   rmdup = TRUE,
   renum = FALSE,
   multi_pulse = TRUE
-)
-
-  {
-
+) {
   if (inherits(chunk, "LAS")) {
     las <- chunk
   } else {
@@ -128,10 +125,11 @@ get_traj <- function(
 #' Interpolate trajectory to las points and add coordinates as extrabytes
 #' @param las LAS object
 #' @param traj sf object with column gpstime and Point Z geometries
+#' @param method character. Interpolation method to compute sensor coordinates at each point gpstime. Supported methods are "nearest" for nearest neighbor and "linear" for linear interpolation.
 #'
-#' @return LAS object with additional attributes X_sensor, Y_sensor, Z_sensor, Time
+#' @return LAS object with additional attributes X_sensor, Y_sensor, Z_sensor
 #' @export
-add_traj_to_las <- function(las, traj) {
+add_traj_to_las <- function(las, traj, method = "nearest") {
   X <- Y <- Z <- gpstime <- NULL
 
   if (inherits(traj, "sf")) {
@@ -143,20 +141,32 @@ add_traj_to_las <- function(las, traj) {
     traj,
     X_sensor = X,
     Y_sensor = Y,
-    Z_sensor = Z,
-    Time = gpstime
+    Z_sensor = Z
   )
 
   traj <- data.table::as.data.table(traj)
 
-  # Find closest gpstime between traj and las
-  nn2_gpstimes <- RANN::nn2(traj$Time, las$gpstime, k = 1)
-  las@data <- cbind(las@data, traj[nn2_gpstimes$nn.idx, ])
+  if (method == "nearest") {
+    # Find closest gpstime between traj and las
+    nn2_gpstimes <- RANN::nn2(traj$gpstime, las$gpstime, k = 1)
+    las@data <- cbind(las@data, traj[nn2_gpstimes$nn.idx, c("X_sensor", "Y_sensor", "Z_sensor")])
+  } else if (method == "linear") {
+    # Make a linear interpolation of coordinates.
+    # The coordinates of the nearest gpstime is taken in case of extrapolation.
+    # TODO: interpolation would rather be done by flightline to avoid interpolation between flightlines
+    gpstime <- las$gpstime
+    las_traj <- data.table::data.table(
+      X_sensor = approx(traj$gpstime, traj$X_sensor, xout = gpstime, rule = 2)$y,
+      Y_sensor = approx(traj$gpstime, traj$Y_sensor, xout = gpstime, rule = 2)$y,
+      Z_sensor = approx(traj$gpstime, traj$Z_sensor, xout = gpstime, rule = 2)$y
+    )
+    las@data <- cbind(las@data, las_traj)
+  } else {
+    stop("Interpolation method not supported, supported methods are 'nearest' and 'linear'")
+  }
 
   las <- lidR::add_lasattribute(las, name = "X_sensor", desc = "trajectory coordinate")
   las <- lidR::add_lasattribute(las, name = "Y_sensor", desc = "trajectory coordinate")
   las <- lidR::add_lasattribute(las, name = "Z_sensor", desc = "trajectory coordinate")
-  las <- lidR::add_lasattribute(las, name = "Time", desc = "trajectory timestamp")
-
   las
 }

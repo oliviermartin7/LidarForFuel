@@ -4,15 +4,17 @@
 \alias{add_traj_to_las}
 \title{Add trajectory to lidar data}
 \usage{
-add_traj_to_las(las, traj)
+add_traj_to_las(las, traj, method = "nearest")
 }
 \arguments{
 \item{las}{LAS object}
 
 \item{traj}{sf object with column gpstime and Point Z geometries}
+
+\item{method}{character. Interpolation method to compute sensor coordinates at each point gpstime. Supported methods are "nearest" for nearest neighbor and "linear" for linear interpolation.}
 }
 \value{
-LAS object with additional attributes X_sensor, Y_sensor, Z_sensor, Time
+LAS object with additional attributes X_sensor, Y_sensor, Z_sensor
 }
 \description{
 Interpolate trajectory to las points and add coordinates as extrabytes

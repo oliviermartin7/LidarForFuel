@@ -7,6 +7,12 @@ stages:
   - check
   - deploy
 
+test:
+  stage: check
+  script:
+    - Rscript -e 'devtools::install(upgrade = FALSE)'
+    - Rscript -e 'devtools::test(stop_on_failure = TRUE)'
+
 check:
   stage: check
   script:

@@ -5,7 +5,7 @@
 * function `plot_profile` to plot profile with strata limits
 * function `get_traj` to compute trajectory from point cloud
 * function `add_traj_to_las` to add sensor coordinates
-  to each point of LAS object.
+  to each point of LAS object, with interpolation method "nearest" or "linear"
 * new arg `traj` for `fPCpretreatment`: trajectory should be computed
   separately with buffer.
 * add functions `lasrmdup` and `lasrenumber` associated to `get_traj` compuation.
@@ -25,6 +25,7 @@
 * change default reference datetime for gpstime from
   "2011-09-14 00:00:00" to "2011-09-14 01:46:40"
 * renamed trajectory attributes `Easting`, `Northing`, `Elevation` to `X_sensor`, `Y_sensor`, `Z_sensor`
+* removed trajectory attribute `Time`
 * `fPCpretreatment`
   * modularized internal functions
   * removed args `LMA`, `WD`, `LMA_bush`, `WD_bush`, `H_strata_bush`.
