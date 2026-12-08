@@ -102,12 +102,12 @@ bulk density thresholds, which appear as suffixes in the output metric names.
 - **FSG** (m), fuel strata gap:
   `CBH2 - LadderTop + 0.5 * dz`.
 - **ProfType** is a categorical metrics identifiying the profile structure:
-  - **-1:** No dominant strata; CBH2 equals `CanopyHeightThreshold` (1 m by
+  - **1:** No dominant strata; CBH2 equals `CanopyHeightThreshold` (1 m by
     default), indicating a continuous profile.
-  - **-2:** One dominant canopy strata and no ladder fuel.
-  - **-3:** Two strata: a dominant canopy and a continuous ladder fuel strata
+  - **2:** One dominant canopy strata and no ladder fuel.
+  - **3:** Two strata: a dominant canopy and a continuous ladder fuel strata
     from `CanopyHeightThreshold` (`LadderBot`) to `LadderTop`.
-  - **-4:** Three strata: a dominant canopy and an intermediate ladder fuel
+  - **4:** Three strata: a dominant canopy and an intermediate ladder fuel
     strata above 1 m (`LadderFuelBot > CanopyHeightThreshold`), resulting in
     at least two gaps.
 
