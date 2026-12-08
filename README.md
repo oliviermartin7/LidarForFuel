@@ -61,7 +61,7 @@ specific forest plot or area.
 
 The figure below shows an example of the vertical bulk density (BD) profile
 produced by `plot_profile()`, including the strata limits identified by
-`ffuelmetrics2()`.
+`ffuelmetrics2()`. On this profile no ladder strata is identified and therefore ladder bottom = ladder top = surface top
 
 ![Example of a vertical bulk density profile and its strata limits](man/figures/Profile.png)
 
