@@ -111,7 +111,7 @@ bulk density thresholds, which appear as suffixes in the output metric names.
     strata above 1 m (`LadderFuelBot > CanopyHeightThreshold`), resulting in
     at least two gaps.
 
-![The four profile types and their strata limits](man/figures/Profiles_types.png)
+![The four profile types and their strata limits](man/figures/Profile_types.png)
 
 ### Fuel load metrics
 

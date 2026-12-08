@@ -106,9 +106,7 @@ fuel_raster <- do.call(
 )
 
 metrics_to_plot <- c("CBH2", "FSG", "CDH", "LFL", "CFL", "CLFL", "ProfType")
-old_par <- graphics::par(bg = "white")
 terra::plot(fuel_raster[[metrics_to_plot]])
-graphics::par(old_par)
 ```
 
 ## Very large-scale mapping: multiple LiDAR tiles
