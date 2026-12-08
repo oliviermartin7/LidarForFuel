@@ -2,13 +2,14 @@
 % Please edit documentation in R/fPCpretreatment.R
 \name{fPCpretreatment}
 \alias{fPCpretreatment}
-\title{Point cloud pre-treatment for using fCBDprofile_fuelmetrics in pixels}
+\title{Preprocessed the point cloud}
 \usage{
 fPCpretreatment(
   chunk,
   classify = FALSE,
   exclude_classes = NULL,
   traj = NULL,
+  traj_interpol = "nearest",
   dtm = NULL
 )
 }
@@ -18,29 +19,30 @@ Can be apply to a catalog see lidR::catalog_apply # nolint: line_length_linter.}
 
 \item{classify}{logical (default is FALSE). Make a ground classification. Only if the original point cloud is not classified}
 
-\item{exclude_classes}{numeric. Default = NULL. A vector of integer for classes to filter out of the point cloud. If NULL, all classes are kept.
-It is expected to be in timezone UTC. Default is "2011-09-14 01:46:40" which is the standard GPS Time (1980-01-06 00:00:00)
-plus 1e9 seconds, as defined in LAS 1.4 specifications.}
+\item{exclude_classes}{numeric. Default = NULL. A vector of integer for classes to filter out of the point cloud. If NULL, all classes are kept.}
 
 \item{traj}{sf object. Trajectory covering the LAS chunk. The sf object is expected to have a column gpstime and Point Z geometries.
 If NULL, the function will try to compute it.}
+
+\item{traj_interpol}{character. Interpolation method to compute sensor coordinates at each point gpstime. Supported methods are "nearest" for nearest neighbor and "linear" for linear interpolation, see details.}
 
 \item{dtm}{rast or stars object. Digital terrain model (DTM) to use for height normalisation. It should be larger than the area of interest.
 If provided, the DTM is tinned to interpolate at each point location. If NULL, the normalisation function is using the tin of ground points.}
 }
 \value{
-LAS object. A normalized point cloud (.laz) with several new attributes needed to run fCBDprofile_fuelmetrics, see details.
+LAS object. A normalized point cloud (.laz) with new attributes including sensor position needed to run pad_metrics, see details.
 }
 \description{
-Function for preprocessing las (laz) files for use in fCBDprofile_fuelmetrics. This can be used in the catalog_apply lidR function. The pretreatment consists of normalizing the point cloud and adding various attributes: Plane position for each point (X_sensor, Y_sensor, Z_sensor), LMA (leaf mass area) and wood density (WD) by intersecting the point cloud with an LMA and WD map or by providing LMA and WD values.
+Function for preprocessing las (laz) files for use in pad_metrics function. This can be used in the catalog_apply lidR function. The pretreatment consists of normalizing the point cloud and adding several attributes required in pad_metrics. see details.
 }
 \details{
 The attributes added to the laz are:
 \itemize{
 \item Zref : Z value before normalization, i.e. altitude of the point
-\item X_sensor, Y_sensor, Z_sensor, Time that are the X,Y,Z coordinates of the sensor
-and the its GPStime for each point (obtained from lidR::track_sensor()).
+\item X_sensor, Y_sensor, Z_sensor that are the X,Y,Z coordinates of the sensor
 }
+
+If "linear" method is used for trajectory interpolation, make sure that the gpstime range of the point cloud of each flightline (or PointSourceID) is fully covered by a chunk of \code{traj}, otherwise it would lead to an interpolation between flightlines.
 }
 \examples{
 \donttest{

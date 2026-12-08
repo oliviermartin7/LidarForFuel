@@ -1,0 +1,241 @@
+---
+title: "Plot-scale fuel metrics from LiDAR"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plot-scale fuel metrics from LiDAR}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
+```
+
+## Overview
+
+This vignette demonstrates the **lidarforfuel** workflow for an individual
+forest plot:
+
+1. Prepare and normalize the point cloud with `fPCpretreatment()`.
+2. Estimate vertical plant area density (PAD) profiles with `pad_metrics()`.
+3. Derive fuel metrics from the profiles with `ffuelmetrics2()`.
+
+The example uses point clouds and matching sensor trajectories included with
+the package. It selects a 20 m by 20 m area from the cloud. Replace the paths and settings with those for your
+data.
+
+## Set up the analysis
+
+The example parameters are read from the package's YAML configuration. They
+are only one possible parameterization and should be adapted to the point
+cloud, vegetation, and study objectives.
+
+```{r parameters}
+library(lidarforfuel)
+
+config_file <- system.file(
+  "extdata", "Config_example.yml",
+  package = "lidarforfuel"
+)
+config <- yaml::read_yaml(config_file)
+pad_params <- config$pad_metrics_1m
+fuel_params <- config$ffuelmetrics2
+```
+
+## Read and prepare a plot
+
+The example reads a forest point cloud and its matching trajectory. It selects
+a 20 m by 20 m area around the center of the cloud; adjust the selection to
+suit your plot. The trajectory is read from the supplied GeoPackage rather
+than computed from the cropped plot, yw was generated with a 500m context of the cropped plot. 
+
+When generating a trajectory with `get_traj()`, use enough spatial context to
+cover the study area. The source script recommends a 500 m buffer around the
+area of interest. Computing a trajectory separately from small plot clips can
+lead to trajectory errors, biased PAD estimates, and inaccurate fuel metrics.
+
+```{r read-plot}
+las_file <- system.file("extdata", "2_bas_lig.laz", package = "lidarforfuel")
+trajectory_file <- system.file("extdata", "2_bas_lig.gpkg", package = "lidarforfuel")
+
+las_raw <- lidR::readLAS(las_file)
+trajectory <- sf::st_read(trajectory_file, quiet = TRUE)
+
+center_x <- (min(las_raw@data$X) + max(las_raw@data$X)) / 2
+center_y <- (min(las_raw@data$Y) + max(las_raw@data$Y)) / 2
+
+las_plot_raw <- lidR::clip_rectangle(
+  las_raw,
+  xleft = center_x - 10,
+  ybottom = center_y - 10,
+  xright = center_x + 10,
+  ytop = center_y + 10
+)
+```
+
+### Inspect the point cloud in 3D
+
+`lidR::plot()` draws the cloud in an rgl scene but does not return an HTML
+widget for knitr to embed. `rgl::rglwidget()` below exports that scene for the
+HTML vignette; the cloud itself is still plotted with `lidR::plot()`.
+
+```{r plot-cloud-3d}
+las_plot <- fPCpretreatment(
+  las_plot_raw,
+  classify = FALSE,
+  traj = trajectory
+)
+
+lidR::plot(las_plot, axis = TRUE)
+rgl::rglwidget()
+```
+
+## Estimate PAD profiles and fuel metrics
+
+At plot scale, `lidR::cloud_metrics()` applies `pad_metrics()` to the prepared
+cloud. `parse_pad_heights()` identifies the PAD layers, their vertical
+resolution, and their heights. Pass the PAD values and heights to
+`ffuelmetrics2()` to derive metrics such as canopy base height, canopy height,
+and ladder-fuel structure.
+
+The fuel-mass-area values in the example configuration are assumptions used to
+convert PAD to bulk density. The example uses 0.25 kg/m² for both canopy and
+shrub, based on average values reported in Martin-Ducup et al. (2025). Select
+values appropriate for the canopy and shrub species in your study.
+
+```{r plot-metrics}
+pad_plot <- lidR::cloud_metrics(
+  las_plot,
+  do.call(pad_metrics, c(list(z0 = 0), pad_params))
+)
+
+pad_layers <- parse_pad_heights(names(pad_plot))
+fuel_metrics_plot <- do.call(
+  ffuelmetrics2,
+  c(
+    list(
+      PADval = unlist(pad_plot[pad_layers$idx]),
+      zval = pad_layers$z_bottom
+    ),
+    fuel_params
+  )
+)
+```
+
+## Plot the vertical profile
+
+`plot_profile()` displays the bulk-density profile and the heights identified
+by the fuel-metric calculations. The horizontal axis is bulk density and the
+vertical axis is height above ground.
+
+```{r plot-profile}
+plot_profile(
+  PADval = unlist(pad_plot[pad_layers$idx]),
+  Fuel_metrics = fuel_metrics_plot,
+  plotname = "Example forest plot",
+  zval = pad_layers$z_bottom,
+  dz = pad_layers$dz[1]
+)
+```
+
+## Process several plots
+
+The package includes five example plots and a matching trajectory GeoPackage
+for each one: `0_42`, `1_42`, `2_42`, `2_67`, and `2_bas_lig`. The code below
+runs the plot workflow on all five, displays one vertical profile per plot,
+and collects selected fuel metrics in a table.
+
+```{r multiple-plots}
+plot_ids <- c("0_42", "1_42", "2_42", "2_67", "2_bas_lig")
+metric_rows <- vector("list", length(plot_ids))
+
+for (i in seq_along(plot_ids)) {
+  plot_id <- plot_ids[[i]]
+  plot_file <- system.file(
+    "extdata", paste0(plot_id, ".laz"),
+    package = "lidarforfuel"
+  )
+  trajectory_file <- system.file(
+    "extdata", paste0(plot_id, ".gpkg"),
+    package = "lidarforfuel"
+  )
+
+  las_raw <- lidR::readLAS(plot_file)
+  trajectory <- sf::st_read(trajectory_file, quiet = TRUE)
+  center_x <- (min(las_raw@data$X) + max(las_raw@data$X)) / 2
+  center_y <- (min(las_raw@data$Y) + max(las_raw@data$Y)) / 2
+  las_plot_raw <- lidR::clip_rectangle(
+    las_raw,
+    xleft = center_x - 10,
+    ybottom = center_y - 10,
+    xright = center_x + 10,
+    ytop = center_y + 10
+  )
+
+  las_plot <- lidarforfuel::fPCpretreatment(
+    las_plot_raw,
+    classify = FALSE,
+    traj = trajectory
+  )
+  pad_plot <- lidR::cloud_metrics(
+    las_plot,
+    do.call(lidarforfuel::pad_metrics, c(list(z0 = 0), pad_params))
+  )
+  pad_layers <- lidarforfuel::parse_pad_heights(names(pad_plot))
+  pad_values <- unlist(pad_plot[pad_layers$idx])
+  plot_fuel_params <- fuel_params
+  plot_fuel_params$dz <- pad_layers$dz[1]
+  metrics <- do.call(
+    lidarforfuel::ffuelmetrics2,
+    c(
+      list(PADval = pad_values, zval = pad_layers$z_bottom),
+      plot_fuel_params
+    )
+  )
+
+  metric_rows[[i]] <- data.table::as.data.table(
+    c(list(plot = plot_id), as.list(metrics))
+  )
+  lidarforfuel::plot_profile(
+    PADval = pad_values,
+    Fuel_metrics = metrics,
+    plotname = plot_id,
+    zval = pad_layers$z_bottom,
+    dz = pad_layers$dz[1],
+    LadderTop_thresh = "LadderTop_0p020",
+    LadderBot_thresh = "LadderBot_0p020"
+  )
+}
+
+metrics_table <- data.table::rbindlist(metric_rows, fill = TRUE)
+knitr::kable(
+  metrics_table[
+    ,
+    c("plot", "CBH2", "CDH", "FSG", "LFL", "CFL", "CLFL", "ProfType"),
+    with = FALSE
+  ],
+  digits = 2,
+  caption = "Selected fuel metrics for the five example plots"
+)
+```
+
+For a separate output file, save the full `metrics_table` with
+`data.table::fwrite(metrics_table, "plot_metrics.csv")`. The five-profile
+approach can also be adapted to a merged LAS and `lidR::cloud_metrics()` to
+streamline metric calculations; in that case, it does not produce an
+individual profile plot for each plot.
+
+## Practical considerations
+
+- `pad_metrics()` expects a pretreated cloud with normalized height and sensor
+  attributes. Do not apply it directly to raw point clouds.
+- The example YAML file is only a starting point. Choose parameters such as
+  `omega`, `height_cover`, `limit_N_points`, PAD vertical resolution, and
+  fuel-mass-area values for your application. Where possible, calibrate them
+  using field data.
+- if `get_traj()` take at least a 500m buffer around the plot to obtain a reliable trajectory.

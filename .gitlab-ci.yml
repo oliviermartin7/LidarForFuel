@@ -1,0 +1,34 @@
+default:
+  image: rocker/geospatial:latest
+  tags:
+    - goldenrunner
+
+stages:
+  - check
+  - deploy
+
+test:
+  stage: check
+  script:
+    - Rscript -e 'devtools::install(upgrade = FALSE)'
+    - Rscript -e 'devtools::test(stop_on_failure = TRUE)'
+
+check:
+  stage: check
+  script:
+    - Rscript -e 'devtools::install(upgrade = FALSE)'
+    - Rscript -e 'devtools::check(error_on="error")'
+
+pages:
+  stage: deploy
+  script:
+    - Rscript -e 'devtools::install(upgrade = FALSE)'
+    - Rscript -e 'devtools::document()'
+    - Rscript -e 'pkgdown::build_site()'
+    - mv docs public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "Dev"
