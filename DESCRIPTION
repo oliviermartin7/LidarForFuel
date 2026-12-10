@@ -3,8 +3,8 @@ Type: Package
 Title: Compute fuel metrics from ALS
 Version: 1.0.0.9015
 Authors@R: c(
-    person("Olivier", "Martin", email = "oli.martin@ntymail.com", role = c("aut", "cre", "cph")),
-    person("François", "Pimont", email = "francois.pimont@inrae.fr", role = c("aut", "cph")),
+    person("Olivier", "Martin", email = "oli.martin@ntymail.com", role = c("aut", "cre", "cph"),c(ORCID= "0000-0003-3795-1611","originial idea and concept development, first version of the package"),
+    person("François", "Pimont", email = "francois.pimont@inrae.fr", role = c("aut", "cph"),comment=c(ORCID="0000-0002-9842-6207","originial idea and concept development, first development of functions"),
     person("Florian", "de Boissieu", email = "florian.deboissieu@inrae.fr", role = c("aut", "cph"),
     comment = c(ORCID = "0000-0002-2185-9952", "clean code, format as package, build website")))
 Description: This package provides a set of tools to compute fuel metrics. The method is fully described in the paper Martin-Ducup et al 2025.
