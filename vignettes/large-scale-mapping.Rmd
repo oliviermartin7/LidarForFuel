@@ -61,7 +61,7 @@ not the smaller plot clip used in the
 
 The package provides a stand-sized example cloud, `2_bas_lig.laz`, and its
 matching trajectory, `2_bas_lig.gpkg`. The code below plots the point cloud in
-3D with `lidR::plot()`, exports the rgl scene for the HTML vignette, then
+3D with `lidR::plot()`, then
 calculates and displays fuel-metric rasters at 10 m resolution.
 
 ```{r stand-scale-map}

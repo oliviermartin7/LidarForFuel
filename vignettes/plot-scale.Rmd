@@ -25,15 +25,11 @@ forest plot:
 2. Estimate vertical plant area density (PAD) profiles with `pad_metrics()`.
 3. Derive fuel metrics from the profiles with `ffuelmetrics2()`.
 
-The example uses point clouds and matching sensor trajectories included with
-the package. It selects a 20 m by 20 m area from the cloud. Replace the paths and settings with those for your
-data.
+The example uses point clouds and matching sensor trajectories included with the package. It selects a 20 m by 20 m area from the cloud. Replace the paths and settings with those for your data.
 
 ## Set up the analysis
 
-The example parameters are read from the package's YAML configuration. They
-are only one possible parameterization and should be adapted to the point
-cloud, vegetation, and study objectives.
+The example parameters are read from the package's YAML configuration. They are only one possible parameterization and should be adapted to the pointcloud, vegetation, and study objectives.
 
 ```{r parameters}
 library(lidarforfuel)
@@ -50,9 +46,8 @@ fuel_params <- config$ffuelmetrics2
 ## Read and prepare a plot
 
 The example reads a forest point cloud and its matching trajectory. It selects
-a 20 m by 20 m area around the center of the cloud; adjust the selection to
-suit your plot. The trajectory is read from the supplied GeoPackage rather
-than computed from the cropped plot, yw was generated with a 500m context of the cropped plot. 
+a 20 m by 20 m area around the center of the cloud. The trajectory is read from the supplied GeoPackage rather
+than computed from the cropped plot, it was generated with a 500m context of the cropped plot (see below). 
 
 When generating a trajectory with `get_traj()`, use enough spatial context to
 cover the study area. The source script recommends a 500 m buffer around the
@@ -79,10 +74,6 @@ las_plot_raw <- lidR::clip_rectangle(
 ```
 
 ### Inspect the point cloud in 3D
-
-`lidR::plot()` draws the cloud in an rgl scene but does not return an HTML
-widget for knitr to embed. `rgl::rglwidget()` below exports that scene for the
-HTML vignette; the cloud itself is still plotted with `lidR::plot()`.
 
 ```{r plot-cloud-3d}
 las_plot <- fPCpretreatment(
