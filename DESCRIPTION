@@ -8,7 +8,7 @@ Authors@R: c(
     person("Florian", "de Boissieu", email = "florian.deboissieu@inrae.fr", role = c("aut", "cph"),
     comment = c(ORCID = "0000-0002-2185-9952", "clean code, format as package, build website")))
 Description: This package provides a set of tools to compute fuel metrics. The method is fully described in the paper Martin-Ducup et al 2025.
-License: CeCILL
+License: CeCILL-2.1
 Encoding: UTF-8
 URL: https://www.sciencedirect.com/science/article/pii/S0168192324004544
 Depends: R (>= 4.2.0)
@@ -62,4 +62,3 @@ Collate:
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
